@@ -2985,7 +2985,17 @@ function draw(){
   setDraw(drawMode);
   renderList();
   scroller.scrollTop = keepTop; scroller.scrollLeft = keepLeft;
-  if (window.innerWidth < 900) fitZoom();
+  fitIfNeeded();
+}
+
+/* shrink to fit when the page is wider than the space it has; never enlarge */
+function fitIfNeeded(){
+  var box = $('#pages');
+  if (!box || !state.pages.length) return;
+  var natW = state.pages[0].wmm * (96/25.4);
+  var avail = box.clientWidth - 34;
+  if (avail <= 0 || natW <= 0) return;
+  if (natW * zoom > avail + 1) fitZoom();
 }
 
 function fitZoom(){
@@ -3422,7 +3432,7 @@ function boot(){
   });
 
   paintFile();
-  window.addEventListener('resize', function(){ if (window.innerWidth < 900) fitZoom(); });
+  window.addEventListener('resize', function(){ fitIfNeeded(); });
   document.addEventListener('keydown', function(e){
     var tag = (e.target.tagName||'').toLowerCase();
     var typing = tag === 'input' || tag === 'textarea' || tag === 'select';
