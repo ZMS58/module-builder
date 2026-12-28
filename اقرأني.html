@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولّد الموديول — اقرأني</title>
+<style>
+:root{--navy:#10294a;--gold:#a8823c;--page:#eceff5;--sheet:#fff;--ink:#16202e;--mut:#5c6b80;--rule:#d6dde8;--tint:#f3f6fa;
+--serif:"Iowan Old Style",Georgia,"Times New Roman",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--page:#131313;--sheet:#1e1e1e;--ink:#f4f4f2;--mut:#c3c3be;--rule:#343431;--tint:#272726;--navy:#272727;--gold:#d8b268}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.7 var(--sans)}
+header{background:var(--navy);color:#fff;padding:26px 20px;border-bottom:2px solid var(--gold)}
+header .in{max-width:780px;margin:0 auto}
+header h1{margin:0;font:600 26px/1.3 var(--serif);letter-spacing:.01em}
+header p{margin:6px 0 0;color:rgba(255,255,255,.72);font-size:13.5px}
+main{max-width:780px;margin:0 auto;padding:22px 20px 70px}
+.card{background:var(--sheet);border:1px solid var(--rule);border-radius:4px;padding:20px 22px;margin:0 0 16px}
+h2{font:600 19px/1.35 var(--serif);margin:0 0 10px;color:var(--ink)}
+h2 .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;
+background:var(--gold);color:#10294a;font:700 13px/1 var(--sans);margin-inline-end:8px;vertical-align:2px}
+p{margin:0 0 10px}
+ol,ul{margin:0 0 4px;padding-inline-start:22px}
+li{margin:0 0 6px}
+b{font-weight:700}
+code{background:var(--tint);border:1px solid var(--rule);border-radius:3px;padding:1px 5px;font-size:13px;
+font-family:ui-monospace,SFMono-Regular,Menlo,monospace;direction:ltr;display:inline-block}
+.url{display:block;direction:ltr;text-align:left;background:var(--tint);border:1px solid var(--rule);border-radius:3px;
+padding:11px 14px;font:600 14px/1.3 ui-monospace,Menlo,monospace;margin:8px 0 0;word-break:break-all}
+table{width:100%;border-collapse:collapse;margin:6px 0 4px;font-size:14px}
+th,td{border:1px solid var(--rule);padding:8px 10px;text-align:start;vertical-align:top}
+th{background:var(--tint);font-weight:700}
+.note{border-inline-start:3px solid var(--gold);background:var(--tint);padding:10px 14px;border-radius:0 4px 4px 0;margin:10px 0 0;font-size:14px}
+.k{display:inline-block;border:1px solid var(--rule);border-radius:4px;padding:0 6px;background:var(--tint);
+font:600 12.5px/1.9 var(--sans);direction:ltr}
+footer{max-width:780px;margin:0 auto;padding:0 20px 40px;color:var(--mut);font-size:12.5px}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>مولّد الموديول — من PDF لصفحة تفاعلية</h1>
+  <p>أداة على جهازك: ترمي فيها PDF الكلية، ترسم الخانات مرة واحدة، وتاخد صفحة زي موديولاتك بالظبط.</p>
+</div></header>
+<main>
+  <div class="card">
+    <p><b>مفيش AI، ومفيش نت، ومفيش أي ملف بيترفع على سيرفر.</b> كل حاجة بتحصل جوه المتصفح على جهازك، وانت اللي تحدد مكان كل خانة بعينك — عشان الشكل يطلع مطابق للأصل، مش تخمين.</p>
+    <p>اللينك (يفتح من أي جهاز):</p>
+    <div class="url">https://zms58.github.io/module-builder/</div>
+    <p style="margin-top:12px">أو من الفولدر اللي على الماك: دوس دوبل كليك على <code>index.html</code>.</p>
+  </div>
+  <div class="card">
+    <h2><span class="n">1</span>الخطوات</h2>
+    <ol>
+      <li>افتح الأداة، واختار ملف الـPDF (أو ارميه جوه المربع).</li>
+      <li>استنى الصفحات تظهر — بتظهر زي ما هي بالملي، A4.</li>
+      <li>دوس <b>أضف خانة</b>، اختار النوع من القايمة، وارسم مستطيل على الخانة في الصفحة.</li>
+      <li>اكتب اسم الخانة في الشريط اليمين (مثال: «عنوان المحاضرة»).</li>
+      <li>كرّر لكل الخانات. الرسم بيفضل شغّال لحد <span class="k">Esc</span>.</li>
+      <li>دوس <b>تصدير HTML</b> ← هينزل ملف <code>&lt;اسم الموديول&gt;.html</code>.</li>
+      <li>دوس <b>حفظ المشروع</b> كمان، عشان لو رجعت تعدّل خانة بعدين.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2><span class="n">2</span>أنواع الخانات</h2>
+    <table>
+      <tr><th style="width:110px">النوع</th><th>الاستخدام</th></tr>
+      <tr><td>نص قصير</td><td>سطر واحد — اسم، عنوان، جروب.</td></tr>
+      <tr><td>نص طويل</td><td>فقرة — وصف، ملاحظات. بيكبر في الفورم، وفي الطباعة بيتصغّر لوحده لو النص طويل.</td></tr>
+      <tr><td>صورة</td><td>الطالب بيضيف صورة من الموبايل، وبتظهر في الصفحة وفي الـPDF، وبتفضل بعد ما يقفل ويرجع.</td></tr>
+      <tr><td>رقم</td><td>درجات وأرقام.</td></tr>
+      <tr><td>تاريخ</td><td>تاريخ (صيغته بتتبع إعدادات المتصفح).</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2><span class="n">3</span>تعديل أي خانة</h2>
+    <ul>
+      <li><b>تحريك:</b> اسحب الخانة من جسمها.</li>
+      <li><b>تكبير:</b> اسحب المربع الدهبي في الركن.</li>
+      <li><b>دقة أدق:</b> الأسهم بتحرّكها، و<span class="k">Shift</span> + السهم أسرع.</li>
+      <li><b>الاسم أو النوع:</b> من الشريط اليمين.</li>
+      <li><b>تكرار:</b> زرار «تكرار» أو <span class="k">Cmd+D</span> — مفيد لما نفس الخانة متكررة في صفحات كتير.</li>
+      <li><b>حذف:</b> زرار «حذف» أو <span class="k">Delete</span>.</li>
+      <li><b>تكبير الصفحة:</b> شريط التكبير فوق (60% – 160%) عشان ترسم بدقة.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2><span class="n">4</span>حط الصفحة على GitHub</h2>
+    <ol>
+      <li>افتح الريبو <code>ZMS58/portfolio</code> على GitHub.</li>
+      <li><b>Add file → Upload files</b>.</li>
+      <li>اعمل فولدر جديد باسم الموديول (مثال <code>cns2</code>)، وجوّاه حط الملف اللي اسمه <code>&lt;اسم الموديول&gt;.html</code> بس غيّر اسمه لـ <code>index.html</code>.</li>
+      <li><b>Commit changes</b>، واستنى دقيقة.</li>
+      <li>الصفحة هتكون على <code>https://zms58.github.io/portfolio/cns2/</code>.</li>
+      <li>لو عايزها تظهر في الصفحة الرئيسية، ضيف كارت جديد في <code>index.html</code> بنفس شكل الكروت التانية.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2><span class="n">5</span>حاجات لازم تعرفها</h2>
+    <ul>
+      <li><b>الحجم:</b> كل صفحة بتتخزن صورة بـ150 نقطة/بوصة — حوالي 100 كيلوبايت للصفحة. موديول 20 صفحة بيطلع ملف حوالي 2 ميجا. لو عايز أوضح، غيّر «دقة الصفحات» لـ200 (الملف يبقى أكبر شوية).</li>
+      <li><b>الرسم يدوي بالقصد:</b> استخراج الخانات أوتوماتيك من أي PDF مش بيطلع مضبوط، فالتحديد اليدوي هو اللي بيخلي الشكل مطابق للأصل.</li>
+      <li><b>الملف الممسوح (سكان):</b> بيشتغل عادي، لأن الصفحة بتتحول صورة زي أي PDF تاني.</li>
+      <li><b>صيغة التاريخ:</b> بتتبع إعدادات المتصفح (يوم/شهر/سنة).</li>
+      <li><b>الطباعة على الآيفون:</b> لو «حفظ PDF» طلّع ملف غريب، اعمله من الكمبيوتر — نفس ملاحظة باقي الموديولات.</li>
+      <li><b>مشروع JSON:</b> فيه الصفحات والخانات مع بعض، بيفتح تاني من زرار «فتح مشروع» وتكمّل من مكانك.</li>
+    </ul>
+  </div>
+</main>
+<footer>مولّد الموديول · نسخة 1</footer>
+</body>
+</html>
