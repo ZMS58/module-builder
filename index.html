@@ -21,6 +21,13 @@
     --sh:0 1px 2px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.35);}
 }
 *{box-sizing:border-box}
+/* a file input must stay rendered (never display:none) or iOS Safari will not open the picker */
+input[type=file].sr{position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.startErr{display:none;margin:16px auto 0;max-width:640px;padding:12px 15px;border-radius:8px;text-align:start;
+  background:rgba(168,50,50,.08);border:1px solid rgba(168,50,50,.35);color:var(--bad);
+  font:600 13.5px/1.75 var(--sans)}
+.startErr.on{display:block}
+body.dragging #start{outline:2px dashed rgba(168,130,60,.55);outline-offset:-12px}
 html,body{height:100%}
 body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 var(--sans);
   display:flex;flex-direction:column;height:100%;overflow:hidden;-webkit-text-size-adjust:100%}
@@ -262,12 +269,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
     <p class="eyebrow">ابدأ من مستند</p>
     <h1>ارمي ملف الوورد هنا</h1>
     <p class="lede">ملف <b>Word</b> بنفس شكل الموديولات بتاعتك، والصفحة بتتبني منه لوحدها: نص حقيقي وجداول وصور، والخانات الفاضية بتتحدد لوحدها وانت تراجعها وتعدّلها.<br>ولو عندك <b>PDF</b>، بيشتغل برضه — الصفحات بتظهر زي ما هي وانت ترسم الخانات.</p>
-    <div id="drop">
+    <label id="drop" for="filePdf">
       <svg class="ico" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M28 5H13a3 3 0 0 0-3 3v32a3 3 0 0 0 3 3h22a3 3 0 0 0 3-3V15z"/><path d="M28 5v10h10"/><path d="M24 22v12"/><path d="M19 29l5-5 5 5"/></svg>
       <b class="dz-t">اسحب الملف وأفلته في المساحة دي</b>
       <span class="dz-btn">اختار ملف</span>
       <div class="dz-fmt"><span>DOCX</span><span>PDF</span></div>
-    </div>
+    </label>
+    <p id="startErr" class="startErr" role="alert"></p>
     <div class="startFoot">
       <button id="startOpen" class="linkbtn" type="button">افتح مشروع محفوظ (JSON)</button>
       <span class="dot">·</span>
@@ -389,7 +397,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 
 <div id="prog"><div class="card"><b id="progTitle"></b><span id="progSub"></span><div class="bar"><i id="progBar"></i></div></div></div>
 <div id="toast2"></div>
-<input type="file" id="filePdf" accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx" hidden>
+<input type="file" id="filePdf" class="sr" accept="application/pdf,.pdf,.docx,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword">
 <input type="file" id="fileProj" accept="application/json,.json" hidden>
 
 <script id="exp-css" type="text/plain">
@@ -2866,6 +2874,17 @@ function readPdf(file){
 }
 
 /* ---------------- Word ---------------- */
+/* any failure here has to end the spinner and say what happened: a throw that
+   escapes FileReader.onload used to leave the progress overlay stuck forever */
+function failDocx(e){
+  prog(false);
+  var msg = (e && e.message) ? e.message : String(e);
+  console.error(e);
+  var hint = /ZIP/i.test(msg) ? ' — لو الملف من Word قديم (.doc) احفظه من Word بصيغة .docx.' : '';
+  showStartErr('مش عارف أقرا ملف Word ده: ' + msg + hint);
+  toast('مش عارف أقرا ملف Word ده', true);
+}
+
 function readDocx(file){
   state.kind = 'docx'; state.file = file; state.fileName = file.name || 'module.docx';
   state.anchors = [];
@@ -2873,7 +2892,10 @@ function readDocx(file){
   var fr = new FileReader();
   fr.onload = function(){
     var t0 = Date.now();
-    DOCX.build(fr.result).then(function(res){
+    var built;
+    try { built = DOCX.build(fr.result); }
+    catch(e){ return failDocx(e); }
+    built.then(function(res){
       state.pages = res.pages.map(function(p){ return {wmm:p.wmm, hmm:p.hmm, html:p.html}; });
       state.assets = res.assets || {};
       state.fields = (res.fields || []).map(function(f){
@@ -2901,11 +2923,7 @@ function readDocx(file){
       var secs = ((Date.now()-t0)/1000).toFixed(1);
       toast('اتعملت ' + state.pages.length + ' صفحة و' + state.fields.length + ' خانة في ' + secs + ' ثانية');
       if (state.warn.length) showWarn(state.warn);
-    }).catch(function(e){
-      prog(false);
-      console.error(e);
-      toast('مش عارف أقرا ملف Word ده: ' + (e && e.message ? e.message : e), true);
-    });
+    }).catch(failDocx);
   };
   fr.onerror = function(){ prog(false); toast('مش قادر أقرا الملف', true); };
   fr.readAsArrayBuffer(file);
@@ -3312,12 +3330,44 @@ function loadProject(file){
 }
 
 /* ---------------- wiring ---------------- */
+function showStartErr(msg){
+  var e = $('#startErr');
+  if (!e) return;
+  if (!msg){ e.classList.remove('on'); e.textContent = ''; return; }
+  e.textContent = msg; e.classList.add('on');
+}
+
+function routeFile(kind, f){
+  if (kind === 'docx') readDocx(f);
+  else if (kind === 'pdf') readPdf(f);
+  else loadProject(f);
+}
+
+/* a file's name is not proof of its type: a .docx that lost its extension on the way
+   (WhatsApp, Mail, the Files app) still has to open, so fall back to the first bytes */
 function openFile(f){
   if (!f) return;
-  if (/\.docx$/i.test(f.name)) readDocx(f);
-  else if (/\.pdf$/i.test(f.name)) readPdf(f);
-  else if (/\.json$/i.test(f.name)) loadProject(f);
-  else toast('محتاج ملف PDF أو Word (docx) أو مشروع JSON', true);
+  showStartErr('');
+  var name = f.name || '';
+  var m = name.match(/\.([A-Za-z0-9]{1,5})$/);
+  var ext = m ? m[1].toLowerCase() : '';
+  if (ext === 'docx' || ext === 'pdf' || ext === 'json'){ routeFile(ext, f); return; }
+  if (ext === 'doc'){
+    showStartErr('ده ملف Word قديم (.doc). افتحه في Word ودوس «حفظ باسم» ← Word Document (.docx)، وبعدين ارميه هنا.');
+    toast('محتاج .docx مش .doc', true);
+    return;
+  }
+  var fr = new FileReader();
+  fr.onload = function(){
+    var b = new Uint8Array(fr.result);
+    if (b[0] === 0x50 && b[1] === 0x4b) return routeFile('docx', f);
+    if (b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return routeFile('pdf', f);
+    if (b[0] === 0x7b || b[0] === 0x5b) return routeFile('json', f);
+    showStartErr('الملف ده مش Word ولا PDF' + (ext ? ' (الامتداد .' + ext + ')' : ' (من غير امتداد)') + '. ارمي ملف .docx أو .pdf.');
+    toast('مش عارف نوع الملف', true);
+  };
+  fr.onerror = function(){ toast('مش قادر أقرا الملف', true); };
+  fr.readAsArrayBuffer(f.slice ? f.slice(0, 4096) : f);
 }
 
 function boot(){
@@ -3329,19 +3379,30 @@ function boot(){
     if (e.target.files && e.target.files[0]) loadProject(e.target.files[0]);
     e.target.value = '';
   });
-  $('#drop').addEventListener('click', function(){ $('#filePdf').click(); });
-  ['dragenter','dragover'].forEach(function(ev){
-    $('#drop').addEventListener(ev, function(e){ e.preventDefault(); $('#drop').classList.add('hot'); });
+  /* the drop zone is a <label for="filePdf">, so the browser opens the picker itself -
+     that is the only way it works on iOS Safari. No JS click here on purpose. */
+  var dz = $('#drop');
+  function dragOn(e){
+    if (e.dataTransfer && e.dataTransfer.types && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') < 0) return;
+    e.preventDefault();
+    document.body.classList.add('dragging');
+    if (dz) dz.classList.add('hot');
+  }
+  function dragOff(){
+    document.body.classList.remove('dragging');
+    if (dz) dz.classList.remove('hot');
+  }
+  document.addEventListener('dragenter', dragOn);
+  document.addEventListener('dragover', dragOn);
+  document.addEventListener('dragleave', function(e){ if (!e.relatedTarget) dragOff(); });
+  document.addEventListener('drop', function(e){
+    e.preventDefault();
+    dragOff();
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    if (state.pages.length && !confirm('تحمّل ملف جديد وتضيع الشغل الحالي؟ الأفضل تحفظ المشروع الأول.')) return;
+    openFile(f);
   });
-  ['dragleave','drop'].forEach(function(ev){
-    $('#drop').addEventListener(ev, function(e){ e.preventDefault(); $('#drop').classList.remove('hot'); });
-  });
-  $('#drop').addEventListener('drop', function(e){
-    var f = e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) openFile(f);
-  });
-  document.addEventListener('dragover', function(e){ e.preventDefault(); });
-  document.addEventListener('drop', function(e){ e.preventDefault(); });
 
   $('#btnNew').addEventListener('click', function(){
     if (state.pages.length && !confirm('تفتح ملف جديد وتضيع الشغل الحالي؟ الأفضل تحفظ المشروع الأول.')) return;
@@ -3432,6 +3493,15 @@ function boot(){
   });
 
   paintFile();
+  window.addEventListener('error', function(ev){
+    prog(false);
+    showStartErr('حصل خطأ غير متوقع: ' + ((ev && ev.message) ? ev.message : 'مش معروف'));
+  });
+  window.addEventListener('unhandledrejection', function(ev){
+    prog(false);
+    var r = ev && ev.reason;
+    showStartErr('حصل خطأ غير متوقع: ' + ((r && r.message) ? r.message : String(r || 'مش معروف')));
+  });
   window.addEventListener('resize', function(){ fitIfNeeded(); });
   document.addEventListener('keydown', function(e){
     var tag = (e.target.tagName||'').toLowerCase();
