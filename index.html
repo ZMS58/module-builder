@@ -2561,6 +2561,29 @@ function detectFields(pg, pageIndex){
     return t && /[A-Za-z\u0600-\u06FF]/.test(t) && t.replace(/[^A-Za-z\u0600-\u06FF]/g, '').length > 2;
   }
 
+  /* nearest heading above a spot, e.g. "Anatomy (0.25 mark)" or "Histology (0.25 mark)" */
+  function blockLabel(rect){
+    var best = '';
+    for (var i = 0; i < textBlocks.length; i++){
+      var el = textBlocks[i];
+      var r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      if (r.top >= rect.top - 1) continue;
+      if (rect.top - r.top > 300 * pxPerMm) continue;
+      var t = textOf(el);
+      if (t.length > 70) continue;
+      if (!/\(\s*\d*\.?\d+\s*marks?\s*\)/i.test(t)) continue;
+      best = cleanLabel(t);
+    }
+    return best;
+  }
+  function withBlock(block, label){
+    if (!block) return label;
+    if (!label) return block;
+    if (label.indexOf(block) === 0) return label;
+    return block + ' — ' + label;
+  }
+
   /* 1. empty table cells */
   Array.prototype.forEach.call(pg.querySelectorAll('td'), function(td){
     if (td.querySelector('img')) return;
@@ -2585,6 +2608,7 @@ function detectFields(pg, pageIndex){
     }
     var r = td.getBoundingClientRect();
     if (!label) label = labelAbove(r, 70) || precedingText(td, 70);
+    label = withBlock(blockLabel(r), label);
     var type = 'text';
     if (DATE_WORDS.test(label)) type = 'date';
     else if (NUM_WORDS.test(label)) type = 'number';
@@ -2618,14 +2642,19 @@ function detectFields(pg, pageIndex){
         if (!label) label = cleanLabel(full);
       }
       if (!label) label = precedingText(node.parentElement, 70);
+      label = withBlock(blockLabel(r), label);
       addFromRect(r, label, 'text', 'dots');
     }
   }
 
   /* 3. empty drawn boxes (rounded rectangles used as writing areas) */
-  Array.prototype.forEach.call(pg.querySelectorAll('.dxal0 .dxsh, .dxal0 .dxbox, .dxc .dxsh'), function(box){
+  var PH = /(quiz|worksheet|certificat|insert|upload|photo|screenshot|evidence|space below|feedback)/i;
+  Array.prototype.forEach.call(pg.querySelectorAll('.dxsh, .dxbox'), function(box){
     if (box.closest('.dxhdr')) return;              /* page frame / logos, not writing space */
-    if (textOf(box)) return;
+    var boxText = cleanLabel(textOf(box));
+    /* a box that only holds a placeholder word ("quiz", "insert certificates") is still
+       a place to fill: it takes the picture, not the text */
+    if (boxText && !(boxText.length <= 40 && PH.test(boxText))) return;
     if (box.querySelector('img')) return;
     var r = box.getBoundingClientRect();
     var lab = labelElAbove(r);
@@ -2656,9 +2685,12 @@ function detectFields(pg, pageIndex){
     if (bottom < r.bottom && bottom - r.top > 6 * pxPerMm){
       r = new DOMRect(r.left, r.top, r.width, bottom - r.top);
     }
-    if (IMG_WORDS.test(label) && r.width > 25 * pxPerMm && r.height > 12 * pxPerMm) type = 'image';
+    if (r.width > 0.85 * rect.width && r.height > 0.85 * rect.height) return;   /* the page frame */
+    if (PH.test(label) && /(quiz|worksheet|certificat|insert|upload|photo|screenshot)/i.test(label)) type = 'image';
+    else if (IMG_WORDS.test(label) && r.width > 25 * pxPerMm && r.height > 12 * pxPerMm) type = 'image';
     else if (DATE_WORDS.test(label) && r.height < 14 * pxPerMm) type = 'date';
     else if (r.height < 10 * pxPerMm) type = 'text';
+    label = withBlock(blockLabel(r), label);
     addFromRect(r, label, type, 'box:' + (box.className || ''));
   });
 
@@ -2672,6 +2704,58 @@ function detectFields(pg, pageIndex){
     addFromRect(pr, label, 'long', 'dotpara');
   });
 
+  /* 5. numbered item lines ("1. Title of the Lecture") with nothing drawn under them */
+  var pageRect5 = pg.getBoundingClientRect();
+  var pageH = pageRect5.height, pageW5 = pageRect5.width;
+  var below = textBlocks.map(function(el){ return el.getBoundingClientRect(); });
+  Array.prototype.forEach.call(pg.querySelectorAll('.dxc p'), function(p){
+    var t = textOf(p).trim();
+    var m = t.match(/^\s*(\d+)\s*[-.)]\s*(\S.*)$/);
+    if (!m) return;
+    if (t.length > 78) return;
+    if (/[:.]$/.test(t)) return;
+    var pr = p.getBoundingClientRect();
+    if (!pr.width || !pr.height) return;
+    if (p.closest('.dxhb, .dxfb, .dxhdr')) return;
+    /* how much room is there before the next line of text? */
+    var nextTop = pageRect5.bottom;
+    for (var bi = 0; bi < below.length; bi++){
+      var br = below[bi];
+      if (!br.width || !br.height) continue;
+      if (br.top <= pr.bottom + 1) continue;
+      if (Math.min(br.right, pr.right) - Math.max(br.left, pr.left) <= 0) continue;
+      if (br.top < nextTop) nextTop = br.top;
+    }
+    var rightEdge = 1 - (14 * pxPerMm) / pageW5;
+    var lineRight = (pr.right - pageRect5.left) / pageW5;
+    var label = withBlock(blockLabel(pr), cleanLabel(t.replace(/^\s*\d+\s*[-.)]\s*/, '')));
+    var type = DATE_WORDS.test(label) ? 'date' : (NUM_WORDS.test(label) ? 'number' : 'text');
+    var cand = null;
+    /* a short item gets its space on the same line, to the right of its words */
+    if (lineRight < 0.58 && rightEdge - lineRight > 0.18){
+      cand = { x: lineRight + (3 * pxPerMm) / pageW5,
+               y: (pr.top - pageRect5.top) / pageH,
+               w: rightEdge - lineRight - (3 * pxPerMm) / pageW5,
+               h: Math.max(0.008, pr.height / pageH), label: label, type: type, src: 'item' };
+    } else {
+      var gap = (nextTop - pr.bottom) / pxPerMm;
+      if (gap < 4) return;
+      var top = (pr.bottom - pageRect5.top) / pageH + (1.2 * pxPerMm) / pageH;
+      var hgt = (Math.min(gap - 1.5, 16) * pxPerMm) / pageH;
+      var left = (pr.left - pageRect5.left) / pageW5 + (8 * pxPerMm) / pageW5;
+      cand = { x: left, y: top, w: Math.max(0.05, 1 - left - (14 * pxPerMm) / pageW5), h: hgt,
+               label: label, type: type, src: 'item' };
+    }
+    /* skip when something is already there to write in */
+    var covered = cands.some(function(c){
+      var oy = Math.min(c.y + c.h, cand.y + cand.h) - Math.max(c.y, cand.y);
+      var ox = Math.min(c.x + c.w, cand.x + cand.w) - Math.max(c.x, cand.x);
+      return oy > 0 && ox > 0.15 && (oy / cand.h) > 0.22;
+    });
+    if (covered) return;
+    cands.push(cand);
+  });
+
   /* merge overlaps, drop tiny leftovers */
   cands.sort(function(a, b){ return (b.w * b.h) - (a.w * a.h); });
   var keep = [];
@@ -2680,7 +2764,8 @@ function detectFields(pg, pageIndex){
       var ix = Math.max(0, Math.min(c.x + c.w, k.x + k.w) - Math.max(c.x, k.x));
       var iy = Math.max(0, Math.min(c.y + c.h, k.y + k.h) - Math.max(c.y, k.y));
       var inter = ix * iy, area = Math.min(c.w * c.h, k.w * k.h);
-      return area > 0 && inter / area > 0.55;
+      /* only drop a candidate that sits inside a kept one; never drop neighbours */
+      return area > 0 && inter / area > 0.9;
     });
     if (!overlapped) keep.push(c);
   });
