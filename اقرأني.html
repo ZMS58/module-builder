@@ -140,7 +140,7 @@ footer{max-width:780px;margin:0 auto;padding:0 20px 40px;color:var(--mut);font-s
 </main>
 <footer>مولّد الموديول · نسخة 2</footer>
 <script>
-  window.goatcounter = { path: function (p) { return '/module-builder' + p } };
+  window.goatcounter = { path: function (p) { return p.indexOf('/module-builder') === 0 ? p : '/module-builder' + p } };
 </script>
 <script data-goatcounter="https://zms58.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
